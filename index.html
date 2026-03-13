@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H.1 Rural Housing Report | Aawas Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #1a202c;
+    --muted: #64748b;
+    --accent: #1e40af;
+    --accent-light: #dbeafe;
+
+    --complete:   #16a34a;
+    --complete-bg:#dcfce7;
+    --rooflevel:  #0284c7;
+    --rooflevel-bg:#e0f2fe;
+    --door:       #7c3aed;
+    --door-bg:    #ede9fe;
+    --roofcast:   #0891b2;
+    --roofcast-bg:#cffafe;
+    --plinth:     #d97706;
+    --plinth-bg:  #fef3c7;
+    --window:     #9333ea;
+    --window-bg:  #f3e8ff;
+    --neev:       #b45309;
+    --neev-bg:    #fef9c3;
+    --notpaid:    #dc2626;
+    --notpaid-bg: #fee2e2;
+    --unstart:    #9ca3af;
+    --unstart-bg: #f3f4f6;
+    --death:      #374151;
+    --death-bg:   #e5e7eb;
+    --nomini:     #f97316;
+    --nomini-bg:  #ffedd5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%);
+    color: white;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(30,64,175,0.4);
+  }
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header-icon {
+    width: 44px; height: 44px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .header-text h1 {
+    font-size: 17px; font-weight: 700; letter-spacing: 0.3px;
+  }
+  .header-text p {
+    font-size: 12px; opacity: 0.75; margin-top: 1px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .header-date {
+    margin-left: auto;
+    font-size: 12px;
+    opacity: 0.7;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  /* ── STATS CARDS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--lc, #ccc);
+    border-radius: 4px 0 0 4px;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+  .stat-card.active { border-color: var(--lc, #ccc); background: var(--lbg, #f9f9f9); }
+  .stat-card .label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--muted); margin-bottom: 6px;
+  }
+  .stat-card .count {
+    font-size: 28px; font-weight: 700; color: var(--lc, #333);
+    line-height: 1;
+  }
+  .stat-card .pct {
+    font-size: 11px; color: var(--muted); margin-top: 4px;
+  }
+  .stat-card.all-card .count { color: var(--accent); }
+  .stat-card.all-card::before { background: var(--accent); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-section {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1.5px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .progress-section h3 {
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+  .progress-bar-wrap {
+    display: flex; border-radius: 8px; overflow: hidden;
+    height: 32px; gap: 2px;
+  }
+  .progress-seg {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: white;
+    cursor: pointer; transition: opacity 0.18s;
+    white-space: nowrap; overflow: hidden;
+    min-width: 4px;
+  }
+  .progress-seg:hover { opacity: 0.85; }
+  .progress-legend {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--muted); cursor: pointer;
+  }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
+  }
+
+  /* ── CONTROLS ── */
+  .controls {
+    display: flex; gap: 10px; margin-bottom: 16px;
+    flex-wrap: wrap; align-items: center;
+  }
+  .search-wrap {
+    flex: 1; min-width: 220px;
+    position: relative;
+  }
+  .search-wrap svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted);
+  }
+  input[type="search"] {
+    width: 100%; padding: 9px 12px 9px 38px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--text);
+    outline: none; transition: border-color 0.15s;
+  }
+  input[type="search"]:focus { border-color: var(--accent); }
+
+  select {
+    padding: 9px 12px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 13px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--text);
+    outline: none; cursor: pointer;
+  }
+
+  .btn {
+    padding: 9px 16px; border-radius: 8px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1e3a8a; }
+  .btn-ghost { background: var(--surface); color: var(--muted); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg); }
+
+  .results-info {
+    font-size: 12px; color: var(--muted); margin-left: auto;
+    white-space: nowrap; align-self: center;
+  }
+
+  /* ── LEVEL EDIT MODAL ── */
+  .edit-row {
+    background: #fefce8;
+    border-left: 3px solid #f59e0b;
+  }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13px;
+  }
+  thead th {
+    background: #1e3a8a; color: white;
+    padding: 11px 14px; text-align: left;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }
+  thead th:hover { background: #1e40af; }
+  thead th.sort-asc::after { content: ' ↑'; }
+  thead th.sort-desc::after { content: ' ↓'; }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td { padding: 10px 14px; vertical-align: middle; }
+
+  .td-sno {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    width: 46px;
+  }
+  .td-name {
+    font-weight: 600; color: #1e3a8a;
+    min-width: 160px;
+  }
+  .td-father { color: var(--muted); min-width: 150px; }
+  .td-reg {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: #0284c7;
+    min-width: 120px;
+  }
+  .td-level { min-width: 130px; }
+  .td-action { width: 80px; text-align: center; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  .badge-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+
+  /* Level badge colors */
+  .lvl-COMPLETE   { background: var(--complete-bg);  color: var(--complete);  }
+  .lvl-ROOFLEVEL  { background: var(--rooflevel-bg); color: var(--rooflevel); }
+  .lvl-DOOR       { background: var(--door-bg);      color: var(--door);      }
+  .lvl-ROOFCAST   { background: var(--roofcast-bg);  color: var(--roofcast);  }
+  .lvl-PLINTH     { background: var(--plinth-bg);    color: var(--plinth);    }
+  .lvl-WINDOW     { background: var(--window-bg);    color: var(--window);    }
+  .lvl-NEEV       { background: var(--neev-bg);      color: var(--neev);      }
+  .lvl-NOTPAID    { background: var(--notpaid-bg);   color: var(--notpaid);   }
+  .lvl-UNSTART    { background: var(--unstart-bg);   color: var(--unstart);   }
+  .lvl-DEATH      { background: var(--death-bg);     color: var(--death);     }
+  .lvl-NOMINI     { background: var(--nomini-bg);    color: var(--nomini);    }
+
+  .edit-btn {
+    padding: 4px 10px; border-radius: 6px; border: 1.5px solid var(--border);
+    background: white; font-size: 11px; font-weight: 600;
+    cursor: pointer; color: var(--accent);
+    transition: all 0.12s;
+  }
+  .edit-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+
+  /* ── INLINE EDIT ROW ── */
+  .inline-edit {
+    display: flex; gap: 8px; align-items: center;
+  }
+  .inline-edit select {
+    padding: 4px 8px; font-size: 12px; border-radius: 6px;
+  }
+  .save-btn {
+    padding: 4px 10px; border-radius: 6px; border: none;
+    background: #16a34a; color: white; font-size: 11px;
+    font-weight: 700; cursor: pointer;
+  }
+  .cancel-btn {
+    padding: 4px 8px; border-radius: 6px; border: none;
+    background: #e5e7eb; color: #374151; font-size: 11px;
+    font-weight: 600; cursor: pointer;
+  }
+
+  /* ── GOSWARA / SUMMARY TABLE ── */
+  .section-title {
+    font-size: 14px; font-weight: 700; color: var(--text);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-title span {
+    background: var(--accent-light); color: var(--accent);
+    padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+
+  .goswara-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .goswara-card {
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+  }
+  .goswara-card h3 {
+    padding: 12px 16px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .goswara-table { width: 100%; border-collapse: collapse; }
+  .goswara-table td, .goswara-table th {
+    padding: 9px 14px; font-size: 12px;
+  }
+  .goswara-table th {
+    background: #f1f5f9; font-weight: 600; color: var(--muted);
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .goswara-table tr { border-bottom: 1px solid var(--border); }
+  .goswara-table tr:last-child { border-bottom: none; }
+  .goswara-table .bar-cell { width: 120px; }
+  .mini-bar-wrap { background: #e2e8f0; border-radius: 4px; height: 8px; overflow: hidden; }
+  .mini-bar { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+  /* Donut */
+  .donut-wrap {
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .donut-legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .donut-legend-color { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  /* ── PAGINATION ── */
+  .pagination {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .page-btn {
+    padding: 5px 10px; border-radius: 6px; border: 1.5px solid var(--border);
+    background: white; font-size: 12px; font-weight: 600; cursor: pointer;
+    color: var(--muted); transition: all 0.12s; min-width: 34px; text-align: center;
+  }
+  .page-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+  .page-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── EMPTY STATE ── */
+  .empty { text-align: center; padding: 48px; color: var(--muted); font-size: 14px; }
+
+  /* ── PRINT ── */
+  @media print {
+    header { position: static; }
+    .controls, .pagination, .edit-btn, .btn { display: none !important; }
+    .table-wrap { border: 1px solid #ccc; }
+  }
+
+  @media (max-width: 768px) {
+    .goswara-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .header-date { display: none; }
+    .td-father, .td-reg { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-icon">🏠</div>
+    <div class="header-text">
+      <h1>H.1 Rural Housing Report — आवास डेटा 2026</h1>
+      <p>Pradhan Mantri Awas Yojana (Gramin) · Beneficiary Dashboard</p>
+    </div>
+    <div class="header-date">
+      As On: 09/03/2026<br>Total: <strong id="total-count">213</strong> Beneficiaries
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- STATS CARDS -->
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-section">
+    <h3>📊 निर्माण स्तर — Construction Progress Overview</h3>
+    <div class="progress-bar-wrap" id="progress-bar"></div>
+    <div class="progress-legend" id="progress-legend"></div>
+  </div>
+
+  <!-- GOSWARA (SUMMARY) -->
+  <div class="goswara-grid">
+    <div class="goswara-card">
+      <h3>📋 गोसवारा — Level-wise Summary</h3>
+      <table class="goswara-table">
+        <thead><tr><th>Level / स्तर</th><th>Count</th><th>%</th><th class="bar-cell">Progress</th></tr></thead>
+        <tbody id="goswara-body"></tbody>
+      </table>
+    </div>
+    <div class="goswara-card">
+      <h3>🥧 Distribution Chart</h3>
+      <div class="donut-wrap">
+        <svg id="donut-svg" width="160" height="160" viewBox="0 0 160 160"></svg>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="search" id="search-input" placeholder="Search नाम, पिता का नाम, Reg No…" oninput="applyFilters()">
+    </div>
+    <select id="level-filter" onchange="applyFilters()">
+      <option value="">All Levels</option>
+    </select>
+    <select id="sort-select" onchange="applyFilters()">
+      <option value="sno">Sort: S.No</option>
+      <option value="name">Sort: Name A-Z</option>
+      <option value="level">Sort: Level</option>
+    </select>
+    <button class="btn btn-primary" onclick="window.print()">🖨 Print</button>
+    <button class="btn btn-ghost" onclick="exportCSV()">⬇ CSV</button>
+    <span class="results-info" id="results-info"></span>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table id="main-table">
+      <thead>
+        <tr>
+          <th class="td-sno" onclick="sortBy('sno')">#</th>
+          <th onclick="sortBy('name')">Beneficiary Name / लाभार्थी</th>
+          <th onclick="sortBy('father')">Father/Spouse / पिता-पति</th>
+          <th>Reg. No.</th>
+          <th onclick="sortBy('level')">Level / स्तर</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──
+const RAW_DATA = [{"sno":1,"name":"","father":"","reg":"CH3059016","level":"DOOR"},{"sno":2,"name":"ARJUN GUPTA","father":"BALDUR GUPTA","reg":"CH3282215","level":"ROOFLEVEL"},{"sno":3,"name":"ARJUN SATNAMI","father":"NIRAKAR","reg":"CH142781642","level":"ROOFCAST"},{"sno":4,"name":"BABULAL","father":"","reg":"CH3045833","level":"DOOR"},{"sno":5,"name":"BAHADUR SIDAR","father":"VIDHYADHAR","reg":"CH117538614","level":"PLINTH"},{"sno":6,"name":"BANITA PTADHAN","father":"GAURANG","reg":"CH117974404","level":"ROOFCAST"},{"sno":7,"name":"BASANTI SAV","father":"DHALESHWAR SAV","reg":"CH3457711","level":"ROOFLEVEL"},{"sno":8,"name":"BHUMI","father":"PUROSTTAM","reg":"CH115724930","level":"ROOFLEVEL"},{"sno":9,"name":"BIHARI KHARIYA","father":"DHUMA","reg":"CH3035410","level":"ROOFLEVEL"},{"sno":10,"name":"BIHARI KHARIYA","father":"RAMCHARN KHARIYA","reg":"CH2640484","level":"DOOR"},{"sno":11,"name":"BIRBICHI","father":"KUSHWA","reg":"CH117073067","level":"DOOR"},{"sno":12,"name":"DAMRU KHARIYA","father":"NANKI KHARIYA","reg":"CH2690868","level":"ROOFLEVEL"},{"sno":13,"name":"GAURIBAI MEHER","father":"DEVNATH","reg":"CH117974534","level":"ROOFLEVEL"},{"sno":14,"name":"GOPAL","father":"KALACHAND NISHAD","reg":"CH118422415","level":"DOOR"},{"sno":15,"name":"HARISHCHANDRA KHARIYA","father":"SOUKI KHARIYA","reg":"CH2705742","level":"ROOFLEVEL"},{"sno":16,"name":"HEMWATI SIDAR","father":"AANANDRAM SIDAR","reg":"CH117537997","level":"ROOFLEVEL"},{"sno":17,"name":"ISHVAR","father":"GOPINATH","reg":"CH3322983","level":"DOOR"},{"sno":18,"name":"ISHWAR","father":"KARTIKRAM","reg":"CH117078401","level":"DOOR"},{"sno":19,"name":"ISHWARI","father":"DEVENDRA MEHER","reg":"CH117731345","level":"ROOFLEVEL"},{"sno":20,"name":"JAMUNA KHARIYA","father":"PANCHU KHARIYA","reg":"CH2685926","level":"WINDOW"},{"sno":21,"name":"KHIRMATI MALAKAR","father":"BALKRISHNA","reg":"CH118207535","level":"ROOFLEVEL"},{"sno":22,"name":"KUMUDANI PRADHAN","father":"PRABHAT PRADHAN","reg":"CH118422610","level":"ROOFLEVEL"},{"sno":23,"name":"KUNTI NISHAD","father":"BODHAN NISHAD","reg":"CH117733038","level":"DOOR"},{"sno":24,"name":"LALITA CHAUHAN","father":"GAKIR CHAUHAN","reg":"CH2881465","level":"PLINTH"},{"sno":25,"name":"LALITA SAO","father":"KHEERSAGAR","reg":"CH117731901","level":"ROOFLEVEL"},{"sno":26,"name":"MEM BAI RADHIYA","father":"DHARAMU","reg":"CH2672603","level":"ROOFLEVEL"},{"sno":27,"name":"NAWADAI KISHAN","father":"GHURAU","reg":"CH118423314","level":"ROOFCAST"},{"sno":28,"name":"NETRAM YADAV","father":"SUSHIL YADAV","reg":"CH2698505","level":"WINDOW"},{"sno":29,"name":"NILA BAI YADAV","father":"CHHATTARSAAY","reg":"CH2594989","level":"ROOFLEVEL"},{"sno":30,"name":"NISHA YADAV","father":"PANCHU YADAV","reg":"CH2584414","level":"ROOFLEVEL"},{"sno":31,"name":"PANKAJNI GUPTA","father":"PRAMOD GUPTA","reg":"CH117975094","level":"ROOFLEVEL"},{"sno":32,"name":"PUNIMATI CHAUHAN","father":"BHAGIRATHI CHAUHAN","reg":"CH2869142","level":"PLINTH"},{"sno":33,"name":"PURSHOTAM","father":"MAKUND RAM","reg":"CH3303071","level":"DOOR"},{"sno":34,"name":"RAJESHWARI","father":"GAGAN","reg":"CH117537799","level":"ROOFLEVEL"},{"sno":35,"name":"RAMESH KUMAR MEHRA","father":"SHYAMLAL","reg":"CH117973876","level":"ROOFCAST"},{"sno":36,"name":"RAMESHWARI MEHER","father":"PRADEEP MEHER","reg":"CH117731326","level":"ROOFLEVEL"},{"sno":37,"name":"RATAN","father":"JHARU SATNAMI","reg":"CH117335131","level":"ROOFCAST"},{"sno":38,"name":"RIJHAN","father":"LALLU","reg":"CH116577084","level":"COMPLETE"},{"sno":39,"name":"SAHODRA KHARIYA","father":"KUNJ KHARIYA","reg":"CH2698544","level":"PLINTH"},{"sno":40,"name":"SANTOSH SATNAMI","father":"BHUSHAN SATNAMI","reg":"CH2862077","level":"WINDOW"},{"sno":41,"name":"SARASVATI","father":"BANSHIDHAR","reg":"CH3290933","level":"DOOR"},{"sno":42,"name":"SATYAWATI","father":"NATHO","reg":"CH117073026","level":"DOOR"},{"sno":43,"name":"SHAKUNTALA SAO","father":"SUNIL SAO","reg":"CH117732048","level":"DOOR"},{"sno":44,"name":"SUCHITA SIDAR","father":"VIJAY","reg":"CH3029367","level":"DOOR"},{"sno":45,"name":"SULOCHANA KHARIYA","father":"GHASIRAM KHARIYA","reg":"CH2705640","level":"ROOFLEVEL"},{"sno":46,"name":"SUMANT PRADHAN","father":"MANBODH PRADHAN","reg":"CH2702313","level":"PLINTH"},{"sno":47,"name":"SUNAU","father":"SUNAU YADAV","reg":"CH118209254","level":"ROOFLEVEL"},{"sno":48,"name":"SUSHIL GUPTA","father":"KRISHNACHAND","reg":"CH117974584","level":"PLINTH"},{"sno":49,"name":"VINOD SATNAMI","father":"ISHVAR SATNAMI","reg":"CH2862044","level":"DOOR"},{"sno":50,"name":"YASHODA NISHAD","father":"HEMSAGAR","reg":"CH117733004","level":"ROOFCAST"},{"sno":51,"name":"ABHIMANYU NISHAD","father":"ARJUN NISHAD","reg":"CH2429287","level":"COMPLETE"},{"sno":52,"name":"AMTHURA KHARIYA","father":"MUNKU","reg":"CH2672628","level":"COMPLETE"},{"sno":53,"name":"ANAMO KHARIYA","father":"AMDHU KHARIYA","reg":"CH2682240","level":"COMPLETE"},{"sno":54,"name":"ANIL","father":"ANIL YADAW","reg":"CH117733070","level":"COMPLETE"},{"sno":55,"name":"ANIL KUMAR SIDAR","father":"BHAGVANO SIDAR","reg":"CH2987245","level":"COMPLETE"},{"sno":56,"name":"ARKHIT DHOBA","father":"MECHO RAM DHOBA","reg":"CH2498579","level":"COMPLETE"},{"sno":57,"name":"ATHURA KISAN","father":"RUPODHAR KHRIYA","reg":"CH2688338","level":"COMPLETE"},{"sno":58,"name":"BABULAL PRADHAN","father":"CHAMRU PRADHAN","reg":"CH2682332","level":"COMPLETE"},{"sno":59,"name":"BAHADUR","father":"HARISHANKAR CHOUHAN","reg":"CH117045831","level":"COMPLETE"},{"sno":60,"name":"BALAKRAM","father":"POTRAM","reg":"CH2595015","level":"COMPLETE"},{"sno":61,"name":"BASANTI KHADIYA","father":"RAMESH KHADIYA","reg":"CH117975015","level":"COMPLETE"},{"sno":62,"name":"BHAGIRATHI SIDAR","father":"BAIKUNTH SIDAR","reg":"CH2993810","level":"COMPLETE"},{"sno":63,"name":"BHAGWANA KHARIYA","father":"GHUNU KHARIYA","reg":"CH2682262","level":"COMPLETE"},{"sno":64,"name":"BHARAT KHARIYA","father":"SUKDEV KHARIYA","reg":"CH2644889","level":"COMPLETE"},{"sno":65,"name":"BHARATI MEHAR","father":"SAMARU MEHAR","reg":"CH3444249","level":"COMPLETE"},{"sno":66,"name":"BHASKAR","father":"MAKUND RAM","reg":"CH3041561","level":"COMPLETE"},{"sno":67,"name":"BHOG SINGH NISHAD","father":"NARAYAN NISHAD","reg":"CH2497646","level":"COMPLETE"},{"sno":68,"name":"BHOLIBAI KISHAN","father":"JAISWAL KISHAN","reg":"CH117537954","level":"COMPLETE"},{"sno":69,"name":"BHUPDEV URANV","father":"RUNGU URANV","reg":"CH2984355","level":"COMPLETE"},{"sno":70,"name":"BIMALA KHARIYA","father":"SUKHDEV","reg":"CH2594158","level":"COMPLETE"},{"sno":71,"name":"BODH RAM CHAUHAN","father":"BANA CHAUHAN","reg":"CH2862074","level":"COMPLETE"},{"sno":72,"name":"BODH RAM SATNAMI","father":"JHAGAK SATNAMI","reg":"CH2881494","level":"COMPLETE"},{"sno":73,"name":"BODHAN NISHAD","father":"SHANKAR NISHAD","reg":"CH3455814","level":"COMPLETE"},{"sno":74,"name":"CHAMRA KHARIYA","father":"SHABHO KHARIYA","reg":"CH2682241","level":"COMPLETE"},{"sno":75,"name":"CHANDAN MANJHI","father":"BUDHU MANJHI","reg":"CH2644907","level":"COMPLETE"},{"sno":76,"name":"CHANDANMATI","father":"KRISHNACHAND","reg":"CH117538534","level":"COMPLETE"},{"sno":77,"name":"CHANDRIKA BHOY","father":"TRISHEKHAR BHOY","reg":"CH3247309","level":"COMPLETE"},{"sno":78,"name":"CHULESHWAR KISAN","father":"BANTHU KISAN","reg":"CH2640130","level":"COMPLETE"},{"sno":79,"name":"DHANSHYAM MALAKAR","father":"KIRITRAM MALAKAR","reg":"CH3269301","level":"COMPLETE"},{"sno":80,"name":"DIGRI LAL PRADHAN","father":"CHAMRU PRADHAN","reg":"CH3247303","level":"COMPLETE"},{"sno":81,"name":"DILESHWAR MEHER","father":"MUNKU MEHER","reg":"CH117731794","level":"COMPLETE"},{"sno":82,"name":"DINESHI KHARIYA","father":"DAMRU KHARIYA","reg":"CH2623616","level":"COMPLETE"},{"sno":83,"name":"ETVARU","father":"","reg":"CH2705758","level":"COMPLETE"},{"sno":84,"name":"ETWARIN","father":"BUDDHSEN","reg":"CH117078351","level":"COMPLETE"},{"sno":85,"name":"FAGULAL","father":"SAMARU","reg":"CH117078466","level":"COMPLETE"},{"sno":86,"name":"FALGUNI CHAUHAN","father":"HARIHAR CHAUHAN","reg":"CH2881464","level":"COMPLETE"},{"sno":87,"name":"GAJANAND SARATHI","father":"GOVIND RAM SARATHI","reg":"CH2618005","level":"COMPLETE"},{"sno":88,"name":"GAURI BHOY","father":"GOPAL BHOY","reg":"CH117974115","level":"COMPLETE"},{"sno":89,"name":"GOVIND NISHAD","father":"MANGLU NISHAD","reg":"CH2654853","level":"COMPLETE"},{"sno":90,"name":"GUDDU CHAUHAN","father":"JAGAT RAM CHAUHAN","reg":"CH2881493","level":"COMPLETE"},{"sno":91,"name":"GURBARI NISHAD","father":"UJAGAR NISHAD","reg":"CH2406902","level":"COMPLETE"},{"sno":92,"name":"HARIHAR BHOY","father":"TRISIKESH BHOY","reg":"CH3264360","level":"COMPLETE"},{"sno":93,"name":"HARIHAR SIDAR","father":"BRAHAMAN SIDAR","reg":"CH117538255","level":"COMPLETE"},{"sno":94,"name":"HARIPRIYA MEHARA","father":"DINBANDHU","reg":"CH117731270","level":"COMPLETE"},{"sno":95,"name":"HARISHANKAR PRADHAN","father":"BARTIYA PRADHAN","reg":"CH3272878","level":"COMPLETE"},{"sno":96,"name":"HETRAM","father":"BAAL MAKUND","reg":"CH3055237","level":"COMPLETE"},{"sno":97,"name":"ISHWARI BHOY","father":"GAJANAN BHOY","reg":"CH3035479","level":"COMPLETE"},{"sno":98,"name":"JAGARU NISHAD","father":"NARAYAN","reg":"CH3029366","level":"COMPLETE"},{"sno":99,"name":"JAGATRAM SIDAR","father":"KARTHIK SIDAR","reg":"CH117730179","level":"COMPLETE"},{"sno":100,"name":"JAGBANDHU KHADIYA","father":"SAMO KHADIYA","reg":"CH118423464","level":"COMPLETE"},{"sno":101,"name":"JAGDISH PRADHAN","father":"SUJAN","reg":"CH117732649","level":"COMPLETE"},{"sno":102,"name":"JAMUNA","father":"MANBODH","reg":"CH2674397","level":"COMPLETE"},{"sno":103,"name":"JANKI","father":"JAGDISH","reg":"CH115725092","level":"COMPLETE"},{"sno":104,"name":"JAY MATI NISHAD","father":"MJANAN NISHAD","reg":"CH2986838","level":"COMPLETE"},{"sno":105,"name":"JAYLAL SATNAMI","father":"MIRCHA BAI SATNAMI","reg":"CH2881495","level":"COMPLETE"},{"sno":106,"name":"JAYRAM","father":"DUKHU","reg":"CH3035468","level":"COMPLETE"},{"sno":107,"name":"JEMA BAI","father":"TAHSIL PRADHAN","reg":"CH117973963","level":"COMPLETE"},{"sno":108,"name":"JENNI MALAKAR","father":"CHANDAN MALAKAR","reg":"CH117538110","level":"COMPLETE"},{"sno":109,"name":"JHULU","father":"SAMARU","reg":"CH117074359","level":"COMPLETE"},{"sno":110,"name":"JOGI NISHAD","father":"UJAGAR NISHAD","reg":"CH117537045","level":"COMPLETE"},{"sno":111,"name":"KAMAL SATNAMI","father":"MANGAL SATNAMI","reg":"CH2857089","level":"COMPLETE"},{"sno":112,"name":"KAMLA SIDAR","father":"RAJ KUMAR SIDAR","reg":"CH2964035","level":"COMPLETE"},{"sno":113,"name":"KAMLA MALAKAR","father":"SAHDEV MALAKAR","reg":"CH117538057","level":"COMPLETE"},{"sno":114,"name":"KANHUCHARAN NISHAD","father":"RAMU NISHAD","reg":"CH2993616","level":"COMPLETE"},{"sno":115,"name":"KARUNAKAR PRADHAN","father":"DEVADHI","reg":"CH3293559","level":"COMPLETE"},{"sno":116,"name":"KISHOR MEHARA","father":"SHYAMLAL","reg":"CH2965292","level":"COMPLETE"},{"sno":117,"name":"KRIPASINDHU MALAKAR","father":"TILAK RAM MALAKAR","reg":"CH3269294","level":"COMPLETE"},{"sno":118,"name":"KUNJALATA NISHAD","father":"RADHESHYAM NISHAD","reg":"CH117731480","level":"COMPLETE"},{"sno":119,"name":"LOKNATH","father":"DHILARAM","reg":"CH3035103","level":"COMPLETE"},{"sno":120,"name":"MADHURA KHARIYA","father":"GHUNU KHARIYA","reg":"CH2436239","level":"COMPLETE"},{"sno":121,"name":"MAHESH SIDAR","father":"BRAMHAN SIDAR","reg":"CH2689001","level":"COMPLETE"},{"sno":122,"name":"MAIDANI SATNAMI","father":"MIRCHA","reg":"CH2862042","level":"COMPLETE"},{"sno":123,"name":"MAKUNDRAM","father":"POTRAM","reg":"CH3290959","level":"COMPLETE"},{"sno":124,"name":"MALTI","father":"TILAK","reg":"CH115725127","level":"COMPLETE"},{"sno":125,"name":"MANGAL MATI","father":"GULA RAM","reg":"CH3170744","level":"COMPLETE"},{"sno":126,"name":"MANGALI URANV","father":"RONGU","reg":"CH3030096","level":"COMPLETE"},{"sno":127,"name":"MEENA SIDAR","father":"GHURAU SIDAR","reg":"CH2978097","level":"COMPLETE"},{"sno":128,"name":"MINKERAN PRADHAN","father":"CHAMRU PRADHAN","reg":"CH2702256","level":"COMPLETE"},{"sno":129,"name":"MOHIT KHARIYA","father":"MUNU RAM KHARIYA","reg":"CH2698533","level":"COMPLETE"},{"sno":130,"name":"MONGRA","father":"JETHU","reg":"CH3039650","level":"COMPLETE"},{"sno":131,"name":"NANDLAL NISHAD","father":"MURALIDHAR","reg":"CH3055007","level":"COMPLETE"},{"sno":132,"name":"NIRMAL VAISHNAW","father":"NINKENAN DAS VAISHNAW","reg":"CH3045817","level":"COMPLETE"},{"sno":133,"name":"PANCHANAN SATNAMI","father":"KAIVAL SATNAMI","reg":"CH2862045","level":"COMPLETE"},{"sno":134,"name":"PARWATI MALAKAR","father":"BANSHILAL MALAKAR","reg":"CH2672642","level":"COMPLETE"},{"sno":135,"name":"PHULMATI PRADHAN","father":"VACHAN BHOY","reg":"CH3277073","level":"COMPLETE"},{"sno":136,"name":"PITAMBAR VISHVKARMA","father":"KRATRAM","reg":"CH3170757","level":"COMPLETE"},{"sno":137,"name":"PRABHATI SIDAR","father":"GAURHARI SIDAR","reg":"CH118208977","level":"COMPLETE"},{"sno":138,"name":"PREM KHARIYA","father":"MUNU RAM KHARIYA","reg":"CH2698537","level":"COMPLETE"},{"sno":139,"name":"PREMABAI KHADIYA","father":"AANAND KHADIYA","reg":"CH118423295","level":"COMPLETE"},{"sno":140,"name":"PREMSHEELA","father":"","reg":"CH3035111","level":"COMPLETE"},{"sno":141,"name":"PUNIRAM","father":"","reg":"CH3041635","level":"COMPLETE"},{"sno":142,"name":"PURNIMA MEHER","father":"GUNSAGAR","reg":"CH117731443","level":"COMPLETE"},{"sno":143,"name":"RAJENDR","father":"SUDARSHAN","reg":"CH3293619","level":"COMPLETE"},{"sno":144,"name":"RAJESHWARI CHOUHAN","father":"MANBODH CHOUHAN","reg":"CH117570993","level":"COMPLETE"},{"sno":145,"name":"RAJKUMARI NISHAD","father":"DASHRATH","reg":"CH118423338","level":"COMPLETE"},{"sno":146,"name":"RAKUMAR","father":"BALAKRAM","reg":"CH3301447","level":"COMPLETE"},{"sno":147,"name":"RAMLAL NISHAD","father":"NARAYAN NISHAD","reg":"CH2984352","level":"COMPLETE"},{"sno":148,"name":"RAMNATH LOHAR","father":"KRIT RAM LOHAR","reg":"CH2986547","level":"COMPLETE"},{"sno":149,"name":"RAMU NISHAD","father":"JANAK RAM NISHAD","reg":"CH3010806","level":"COMPLETE"},{"sno":150,"name":"RASHMI SATNAMI","father":"KODA SATNAMI","reg":"CH2857062","level":"COMPLETE"},{"sno":151,"name":"RASHMITA KHARIYA","father":"DASHRATH KHARIYA","reg":"CH2702234","level":"COMPLETE"},{"sno":152,"name":"SANAT YADAV","father":"MANOHAR YADA","reg":"CH3045824","level":"COMPLETE"},{"sno":153,"name":"SANKRA SAO","father":"MAKHANLAL","reg":"CH117974484","level":"COMPLETE"},{"sno":154,"name":"SANTI","father":"NIRAKAR","reg":"CH115725047","level":"COMPLETE"},{"sno":155,"name":"SANTOSHANI SATNAMI","father":"VISHVAMBHAR SATNAMI","reg":"CH2881502","level":"COMPLETE"},{"sno":156,"name":"SARASVATI NISHAD","father":"INDRA NISHAD","reg":"CH2627194","level":"COMPLETE"},{"sno":157,"name":"SARITA MEHARA","father":"TALGAN","reg":"CH3293471","level":"COMPLETE"},{"sno":158,"name":"SAROJ SHRIWAS","father":"KHITESHWAR SHRIWAS","reg":"CH2674394","level":"COMPLETE"},{"sno":159,"name":"SAROJANI KISAN","father":"BUDDHU","reg":"CH3059017","level":"COMPLETE"},{"sno":160,"name":"SARTIK","father":"GOVARDHAN","reg":"CH3293402","level":"COMPLETE"},{"sno":161,"name":"SAVITA VISHVKARMA","father":"KONDA","reg":"CH3055020","level":"COMPLETE"},{"sno":162,"name":"SAVITA","father":"NAKUL","reg":"CH3307011","level":"COMPLETE"},{"sno":163,"name":"SAVITA PRADHAN","father":"JAYRAM DIVAN","reg":"CH3277040","level":"COMPLETE"},{"sno":164,"name":"SAVITA VANSHOD","father":"MANGALU VANSHOD","reg":"CH3457777","level":"COMPLETE"},{"sno":165,"name":"SEETARAM VANSHOD","father":"CHIKAN VANSHOD","reg":"CH2984331","level":"COMPLETE"},{"sno":166,"name":"SETRAM MEHAR","father":"MOTI","reg":"CH3293474","level":"COMPLETE"},{"sno":167,"name":"SHANMATI BHAGAT","father":"KRISHNA BHAGAT","reg":"CH117538386","level":"COMPLETE"},{"sno":168,"name":"SHAUKILAL CHAUHAN","father":"BANO CHAUHAN","reg":"CH2857036","level":"COMPLETE"},{"sno":169,"name":"SHAVITRI KHADIYA","father":"DASHRATH","reg":"CH117975045","level":"COMPLETE"},{"sno":170,"name":"SHAVITRI NISHAD","father":"SUNAU NISHAD","reg":"CH118209331","level":"COMPLETE"},{"sno":171,"name":"SHUBHASHINI VANSHOD","father":"GODO VANSHOD","reg":"CH3428873","level":"COMPLETE"},{"sno":172,"name":"SHUKANTI","father":"RATIRAM SATNAMI","reg":"CH117336443","level":"COMPLETE"},{"sno":173,"name":"SHYAM BHOY","father":"BANMALI BHOY","reg":"CH3279447","level":"COMPLETE"},{"sno":174,"name":"SHYAMATA MEHAR","father":"KAMAL MEHAR","reg":"CH3459163","level":"COMPLETE"},{"sno":175,"name":"SINDHULTA","father":"SURESH","reg":"CH147443728","level":"COMPLETE"},{"sno":176,"name":"SOUKI KHARIYA","father":"SURSOU KHARIYA","reg":"CH2627175","level":"COMPLETE"},{"sno":177,"name":"SUBHADRA BHAGAT","father":"SULBETTAR BHAGAT","reg":"CH117538342","level":"COMPLETE"},{"sno":178,"name":"SUDHIR KHARIYA","father":"ANAMO KHARIYA","reg":"CH2654804","level":"COMPLETE"},{"sno":179,"name":"SUKDEV URANV","father":"RUNGU URANV","reg":"CH2987240","level":"COMPLETE"},{"sno":180,"name":"SUKRU KHARIYA","father":"ATMARAM KHARIYA","reg":"CH2674267","level":"COMPLETE"},{"sno":181,"name":"SUMATI SATNAMI","father":"RAVI SATNAMI","reg":"CH118422355","level":"COMPLETE"},{"sno":182,"name":"SUMITRA YADAV","father":"PUNAU YADAV","reg":"CH2705799","level":"COMPLETE"},{"sno":183,"name":"SUMITRA NISHAD","father":"MADHUSUDHAN","reg":"CH117731524","level":"COMPLETE"},{"sno":184,"name":"SUREKHA KHADIYA","father":"SURESH","reg":"CH117974733","level":"COMPLETE"},{"sno":185,"name":"SURESH MALAKAAR","father":"BALAKRAM","reg":"CH3294603","level":"COMPLETE"},{"sno":186,"name":"TARA SAHU","father":"SUDARSHAN","reg":"CH117732204","level":"COMPLETE"},{"sno":187,"name":"UGRSEN KHARIYA","father":"DINBANDHU KHARIYA","reg":"CH2705744","level":"COMPLETE"},{"sno":188,"name":"UMAKANT SARTHI","father":"MANDAL SARTHI","reg":"CH117538831","level":"COMPLETE"},{"sno":189,"name":"URVASHI KHARIYA","father":"BALAK KHARIYA","reg":"CH3247307","level":"COMPLETE"},{"sno":190,"name":"VISHAKHA KHARIYA","father":"SUKDEV KHARIYA","reg":"CH2623572","level":"COMPLETE"},{"sno":191,"name":"VRINDAVAN BHOY","father":"BRAJMOHAN BHOY","reg":"CH3279453","level":"COMPLETE"},{"sno":192,"name":"AANAND RAM KHARIYA","father":"GHASIRAM KHARIYA","reg":"CH2685967","level":"NOT PAID"},{"sno":193,"name":"BAIKUNTH KHAMHARI","father":"PANCHU KHAMHARI","reg":"CH118422654","level":"NOT PAID"},{"sno":194,"name":"BASANTDAS BAIRAGI","father":"TIKESHWAR","reg":"CH117732232","level":"UNSTART"},{"sno":195,"name":"BHUKDEV KHARIYA","father":"SUKRA KHARIYA","reg":"CH2640072","level":"NOT PAID"},{"sno":196,"name":"BIJALI SIDAR","father":"GODALO SIDAR","reg":"CH2984449","level":"NOT PAID"},{"sno":197,"name":"BIJLI BEHRA","father":"NAVINKUMAR","reg":"CH117974936","level":"UNSTART"},{"sno":198,"name":"CHITRASEN","father":"ARJUN","reg":"CH117731292","level":"NOT PAID"},{"sno":199,"name":"DHURV BAIRAGI","father":"ARJUN DAS BAIRAGI","reg":"CH2982182","level":"UNSTART"},{"sno":200,"name":"DUKHIT KUMARI YADAV","father":"DIGREELAL YADAV","reg":"CH118206439","level":"UNSTART"},{"sno":201,"name":"DWARU KHARIYA","father":"BAYA KHARIYA","reg":"CH2674437","level":"DEATH"},{"sno":202,"name":"FAKIRA YADAV","father":"SHRIRAM YADAV","reg":"CH3045828","level":"UNSTART"},{"sno":203,"name":"GAURI","father":"DAITARI","reg":"CH117074078","level":"ROOFLEVEL"},{"sno":204,"name":"GAURI","father":"SUKRU SIDAR","reg":"CH117538442","level":"UNSTART"},{"sno":205,"name":"JOGIRAM KHADIYA","father":"VAIDHRAJ KHADIYA","reg":"CH3283859","level":"NOT PAID"},{"sno":206,"name":"KARTHIK BEHRA","father":"TANKADHAR","reg":"CH117974862","level":"UNSTART"},{"sno":207,"name":"KHEMRAJ SAHU","father":"SHOUKI LAL SAHU","reg":"CH2705642","level":"NOT PAID"},{"sno":208,"name":"PRAMOD NISHAD","father":"JAGARU","reg":"CH2687055","level":"NEEV"},{"sno":209,"name":"RAMESH SIDAR","father":"BRAHAMAN","reg":"CH118422474","level":"NOMINI ISSUE"},{"sno":210,"name":"RAMNATH KHADIYA","father":"JAHRU KHADIYA","reg":"CH118423535","level":"NOT PAID"},{"sno":211,"name":"SANTOSH URAON","father":"SANTOSH URAON","reg":"CH117538468","level":"UNSTART"},{"sno":212,"name":"SHAUKI LAL SATNAMI","father":"DEVATI SATNAMI","reg":"CH2857052","level":"NOT PAID"},{"sno":213,"name":"VIMLA SAO","father":"VIMAL SAO","reg":"CH117731974","level":"NEEV"}];
+
+// ── LEVEL CONFIG ──
+const LEVELS = {
+  'COMPLETE':     { label:'Complete',      color:'#16a34a', bg:'#dcfce7', order:0 },
+  'ROOFLEVEL':    { label:'Roof Level',    color:'#0284c7', bg:'#e0f2fe', order:1 },
+  'ROOFCAST':     { label:'Roof Cast',     color:'#0891b2', bg:'#cffafe', order:2 },
+  'WINDOW':       { label:'Window',        color:'#9333ea', bg:'#f3e8ff', order:3 },
+  'DOOR':         { label:'Door',          color:'#7c3aed', bg:'#ede9fe', order:4 },
+  'PLINTH':       { label:'Plinth',        color:'#d97706', bg:'#fef3c7', order:5 },
+  'NEEV':         { label:'Neev/Foundation',color:'#b45309',bg:'#fef9c3', order:6 },
+  'NOT PAID':     { label:'Not Paid',      color:'#dc2626', bg:'#fee2e2', order:7 },
+  'UNSTART':      { label:'Unstarted',     color:'#9ca3af', bg:'#f3f4f6', order:8 },
+  'NOMINI ISSUE': { label:'Nomini Issue',  color:'#f97316', bg:'#ffedd5', order:9 },
+  'DEATH':        { label:'Death',         color:'#374151', bg:'#e5e7eb', order:10 },
+};
+
+// ── STATE ──
+let data = RAW_DATA.map(d => ({...d}));
+let filtered = [...data];
+let activeLevel = '';
+let sortField = 'sno';
+let sortDir = 1;
+let currentPage = 1;
+const PAGE_SIZE = 30;
+let editingReg = null;
+
+// ── COMPUTE STATS ──
+function computeStats() {
+  const counts = {};
+  data.forEach(d => {
+    const k = d.level;
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  return counts;
+}
+
+// ── BADGE HTML ──
+function badgeHTML(level) {
+  const cfg = LEVELS[level] || { label: level, color: '#888', bg: '#eee' };
+  return `<span class="badge" style="background:${cfg.bg};color:${cfg.color}">
+    <span style="width:6px;height:6px;border-radius:50%;background:${cfg.color};display:inline-block"></span>
+    ${cfg.label}
+  </span>`;
+}
+
+// ── RENDER STATS CARDS ──
+function renderStats() {
+  const counts = computeStats();
+  const total = data.length;
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = '';
+
+  // ALL card
+  const allCard = document.createElement('div');
+  allCard.className = 'stat-card all-card' + (activeLevel === '' ? ' active' : '');
+  allCard.style.setProperty('--lc', '#1e40af');
+  allCard.style.setProperty('--lbg', '#dbeafe');
+  allCard.innerHTML = `<div class="label">All / सभी</div><div class="count">${total}</div><div class="pct">100% beneficiaries</div>`;
+  allCard.onclick = () => { activeLevel = ''; applyFilters(); };
+  grid.appendChild(allCard);
+
+  // Level cards sorted
+  Object.entries(counts)
+    .sort((a,b) => (LEVELS[a[0]]?.order ?? 99) - (LEVELS[b[0]]?.order ?? 99))
+    .forEach(([level, count]) => {
+      const cfg = LEVELS[level] || { label: level, color: '#888', bg: '#eee' };
+      const pct = ((count/total)*100).toFixed(1);
+      const card = document.createElement('div');
+      card.className = 'stat-card' + (activeLevel === level ? ' active' : '');
+      card.style.setProperty('--lc', cfg.color);
+      card.style.setProperty('--lbg', cfg.bg);
+      card.innerHTML = `<div class="label">${cfg.label}</div><div class="count">${count}</div><div class="pct">${pct}%</div>`;
+      card.onclick = () => { activeLevel = activeLevel === level ? '' : level; applyFilters(); };
+      grid.appendChild(card);
+    });
+}
+
+// ── RENDER PROGRESS BAR ──
+function renderProgress() {
+  const counts = computeStats();
+  const total = data.length;
+  const bar = document.getElementById('progress-bar');
+  const legend = document.getElementById('progress-legend');
+  bar.innerHTML = ''; legend.innerHTML = '';
+
+  Object.entries(counts)
+    .sort((a,b) => (LEVELS[a[0]]?.order ?? 99) - (LEVELS[b[0]]?.order ?? 99))
+    .forEach(([level, count]) => {
+      const cfg = LEVELS[level] || { label: level, color: '#888', bg: '#eee' };
+      const pct = (count/total)*100;
+      const seg = document.createElement('div');
+      seg.className = 'progress-seg';
+      seg.style.cssText = `width:${pct}%;background:${cfg.color}`;
+      seg.title = `${cfg.label}: ${count} (${pct.toFixed(1)}%)`;
+      if (pct > 5) seg.textContent = `${count}`;
+      seg.onclick = () => { activeLevel = activeLevel === level ? '' : level; applyFilters(); };
+      bar.appendChild(seg);
+
+      const li = document.createElement('div');
+      li.className = 'legend-item';
+      li.innerHTML = `<span class="legend-dot" style="background:${cfg.color}"></span>${cfg.label} (${count})`;
+      li.onclick = () => { activeLevel = activeLevel === level ? '' : level; applyFilters(); };
+      legend.appendChild(li);
+    });
+}
+
+// ── RENDER GOSWARA ──
+function renderGoswara() {
+  const counts = computeStats();
+  const total = data.length;
+  const tbody = document.getElementById('goswara-body');
+  tbody.innerHTML = '';
+
+  Object.entries(counts)
+    .sort((a,b) => b[1] - a[1])
+    .forEach(([level, count]) => {
+      const cfg = LEVELS[level] || { label: level, color: '#888', bg: '#eee' };
+      const pct = ((count/total)*100).toFixed(1);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${badgeHTML(level)}</td>
+        <td><strong>${count}</strong></td>
+        <td>${pct}%</td>
+        <td class="bar-cell">
+          <div class="mini-bar-wrap">
+            <div class="mini-bar" style="width:${pct}%;background:${cfg.color}"></div>
+          </div>
+        </td>`;
+      tr.style.cursor = 'pointer';
+      tr.onclick = () => { activeLevel = activeLevel === level ? '' : level; applyFilters(); };
+      tbody.appendChild(tr);
+    });
+
+  // Total row
+  const tr = document.createElement('tr');
+  tr.style.fontWeight = '700';
+  tr.innerHTML = `<td>कुल / Total</td><td>${total}</td><td>100%</td><td></td>`;
+  tbody.appendChild(tr);
+
+  renderDonut(counts, total);
+}
+
+// ── RENDER DONUT ──
+function renderDonut(counts, total) {
+  const svg = document.getElementById('donut-svg');
+  const legend = document.getElementById('donut-legend');
+  svg.innerHTML = ''; legend.innerHTML = '';
+
+  const cx = 80, cy = 80, r = 60, inner = 36;
+  let startAngle = -Math.PI / 2;
+
+  const entries = Object.entries(counts)
+    .sort((a,b) => b[1]-a[1])
+    .slice(0,8);
+
+  entries.forEach(([level, count]) => {
+    const cfg = LEVELS[level] || { label: level, color: '#888' };
+    const angle = (count / total) * 2 * Math.PI;
+    const endAngle = startAngle + angle;
+    const x1 = cx + r * Math.cos(startAngle), y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle),   y2 = cy + r * Math.sin(endAngle);
+    const ix1 = cx + inner * Math.cos(startAngle), iy1 = cy + inner * Math.sin(startAngle);
+    const ix2 = cx + inner * Math.cos(endAngle),   iy2 = cy + inner * Math.sin(endAngle);
+    const large = angle > Math.PI ? 1 : 0;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', `M${ix1},${iy1} L${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2} L${ix2},${iy2} A${inner},${inner} 0 ${large} 0 ${ix1},${iy1} Z`);
+    path.setAttribute('fill', cfg.color);
+    path.setAttribute('opacity', '0.9');
+    path.setAttribute('stroke', 'white');
+    path.setAttribute('stroke-width', '1.5');
+    path.style.cursor = 'pointer';
+    path.title = `${cfg.label}: ${count}`;
+    svg.appendChild(path);
+
+    const li = document.createElement('div');
+    li.className = 'donut-legend-item';
+    li.innerHTML = `<span class="donut-legend-color" style="background:${cfg.color}"></span><span>${cfg.label}: <strong>${count}</strong></span>`;
+    legend.appendChild(li);
+
+    startAngle = endAngle;
+  });
+
+  // Center text
+  const text1 = document.createElementNS('http://www.w3.org/2000/svg','text');
+  text1.setAttribute('x', cx); text1.setAttribute('y', cy-6);
+  text1.setAttribute('text-anchor','middle');
+  text1.setAttribute('font-size','20'); text1.setAttribute('font-weight','700');
+  text1.setAttribute('fill','#1e3a8a'); text1.textContent = total;
+  svg.appendChild(text1);
+
+  const text2 = document.createElementNS('http://www.w3.org/2000/svg','text');
+  text2.setAttribute('x', cx); text2.setAttribute('y', cy+12);
+  text2.setAttribute('text-anchor','middle');
+  text2.setAttribute('font-size','9'); text2.setAttribute('fill','#64748b');
+  text2.textContent = 'Total';
+  svg.appendChild(text2);
+}
+
+// ── RENDER LEVEL FILTER SELECT ──
+function renderLevelSelect() {
+  const sel = document.getElementById('level-filter');
+  sel.innerHTML = '<option value="">All Levels</option>';
+  const counts = computeStats();
+  Object.entries(counts)
+    .sort((a,b)=>(LEVELS[a[0]]?.order??99)-(LEVELS[b[0]]?.order??99))
+    .forEach(([level, count]) => {
+      const cfg = LEVELS[level] || { label: level };
+      const opt = document.createElement('option');
+      opt.value = level;
+      opt.textContent = `${cfg.label} (${count})`;
+      sel.appendChild(opt);
+    });
+}
+
+// ── APPLY FILTERS & SORT ──
+function applyFilters() {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const levelSel = document.getElementById('level-filter').value;
+  const sortSel = document.getElementById('sort-select').value;
+
+  // Sync dropdown with card click
+  if (activeLevel) document.getElementById('level-filter').value = activeLevel;
+  else document.getElementById('level-filter').value = '';
+
+  const lvl = activeLevel || levelSel;
+
+  filtered = data.filter(d => {
+    const matchLevel = !lvl || d.level === lvl;
+    const matchQ = !q || d.name.toLowerCase().includes(q)
+                      || d.father.toLowerCase().includes(q)
+                      || d.reg.toLowerCase().includes(q);
+    return matchLevel && matchQ;
+  });
+
+  // Sort
+  sortField = sortSel;
+  filtered.sort((a,b) => {
+    let av = a[sortField] ?? '', bv = b[sortField] ?? '';
+    if (typeof av === 'number') return (av - bv) * sortDir;
+    return av.toString().localeCompare(bv.toString()) * sortDir;
+  });
+
+  currentPage = 1;
+  renderTable();
+  renderStats();
+}
+
+function sortBy(field) {
+  if (sortField === field) sortDir *= -1;
+  else { sortField = field; sortDir = 1; }
+  document.getElementById('sort-select').value = field;
+  applyFilters();
+}
+
+// ── RENDER TABLE ──
+function renderTable() {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  const total = filtered.length;
+  const pages = Math.ceil(total / PAGE_SIZE);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const slice = filtered.slice(start, start + PAGE_SIZE);
+
+  document.getElementById('results-info').textContent =
+    `Showing ${start+1}–${Math.min(start+PAGE_SIZE,total)} of ${total} records`;
+
+  if (!slice.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">कोई record नहीं मिला / No records found</td></tr>';
+    renderPagination(0);
+    return;
+  }
+
+  slice.forEach(row => {
+    const tr = document.createElement('tr');
+    if (editingReg === row.reg) {
+      tr.className = 'edit-row';
+      tr.innerHTML = `
+        <td class="td-sno">${row.sno}</td>
+        <td class="td-name">${row.name || '<em style="color:#aaa">—</em>'}</td>
+        <td class="td-father">${row.father || '—'}</td>
+        <td class="td-reg">${row.reg}</td>
+        <td class="td-level">
+          <div class="inline-edit">
+            <select id="edit-sel-${row.reg}">
+              ${Object.entries(LEVELS).map(([k,v])=>`<option value="${k}" ${k===row.level?'selected':''}>${v.label}</option>`).join('')}
+            </select>
+            <button class="save-btn" onclick="saveLevel('${row.reg}')">✓ Save</button>
+            <button class="cancel-btn" onclick="cancelEdit()">✕</button>
+          </div>
+        </td>
+        <td class="td-action"></td>`;
+    } else {
+      tr.innerHTML = `
+        <td class="td-sno">${row.sno}</td>
+        <td class="td-name">${row.name || '<em style="color:#aaa">—</em>'}</td>
+        <td class="td-father">${row.father || '—'}</td>
+        <td class="td-reg">${row.reg}</td>
+        <td class="td-level">${badgeHTML(row.level)}</td>
+        <td class="td-action"><button class="edit-btn" onclick="startEdit('${row.reg}')">✏ Edit</button></td>`;
+    }
+    tbody.appendChild(tr);
+  });
+
+  renderPagination(pages);
+}
+
+// ── EDIT LEVEL ──
+function startEdit(reg) { editingReg = reg; renderTable(); }
+function cancelEdit()   { editingReg = null; renderTable(); }
+function saveLevel(reg) {
+  const sel = document.getElementById(`edit-sel-${reg}`);
+  if (!sel) return;
+  const newLevel = sel.value;
+  const row = data.find(d => d.reg === reg);
+  if (row) row.level = newLevel;
+  editingReg = null;
+  renderStats();
+  renderProgress();
+  renderGoswara();
+  applyFilters();
+}
+
+// ── PAGINATION ──
+function renderPagination(pages) {
+  const pg = document.getElementById('pagination');
+  pg.innerHTML = '';
+  if (pages <= 1) return;
+
+  const btn = (label, page, disabled=false) => {
+    const b = document.createElement('button');
+    b.className = 'page-btn' + (page === currentPage ? ' active' : '');
+    b.textContent = label;
+    b.disabled = disabled;
+    b.onclick = () => { currentPage = page; renderTable(); };
+    return b;
+  };
+
+  pg.appendChild(btn('«', 1, currentPage===1));
+  pg.appendChild(btn('‹', currentPage-1, currentPage===1));
+
+  let start = Math.max(1, currentPage-2), end = Math.min(pages, start+4);
+  for (let i=start; i<=end; i++) pg.appendChild(btn(i, i));
+
+  pg.appendChild(btn('›', currentPage+1, currentPage===pages));
+  pg.appendChild(btn('»', pages, currentPage===pages));
+}
+
+// ── EXPORT CSV ──
+function exportCSV() {
+  const rows = [['S.No','Beneficiary Name','Father/Spouse','Reg No','Level']];
+  filtered.forEach(d => rows.push([d.sno, d.name, d.father, d.reg, d.level]));
+  const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'aawas_report_2026.csv';
+  a.click();
+}
+
+// ── INIT ──
+renderStats();
+renderProgress();
+renderGoswara();
+renderLevelSelect();
+applyFilters();
+</script>
+</body>
+</html>
